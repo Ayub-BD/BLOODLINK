@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+env/
+.venv/
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+.env
+*.log
+
+# Node / Next
+node_modules/
+.next/
+out/
+build/
+.env.local
+.env*.local
+*.tsbuildinfo
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp

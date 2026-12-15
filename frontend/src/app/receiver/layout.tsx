@@ -1,0 +1,86 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  Droplet, LayoutDashboard, FilePlus2, Inbox, User as UserIcon, LogOut, Bell,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { notificationApi } from "@/services/endpoints";
+import type { Notification } from "@/types";
+
+const NAV = [
+  { href: "/receiver", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/receiver/new-request", label: "Create Request", icon: FilePlus2 },
+  { href: "/receiver/requests", label: "My Requests", icon: Inbox },
+  { href: "/receiver/profile", label: "My Profile", icon: UserIcon },
+];
+
+export default function ReceiverLayout({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  useEffect(() => {
+    notificationApi.list(true).then(r => setNotifications(r.results.slice(0, 5)));
+    const i = setInterval(() => notificationApi.list(true).then(r => setNotifications(r.results.slice(0, 5))), 30000);
+    return () => clearInterval(i);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-bg">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-100 bg-white lg:flex">
+        <Link href="/" className="flex h-16 items-center gap-2 border-b border-slate-100 px-6 font-display font-bold text-brand-navy">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-red text-white">
+            <Droplet className="h-4 w-4" />
+          </span>
+          BloodLink
+        </Link>
+        <nav className="flex-1 p-3">
+          {NAV.map(item => {
+            const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  active ? "bg-brand-red text-white shadow-soft" : "text-brand-navy/80 hover:bg-brand-pink"
+                }`}
+              >
+                <item.icon className="h-4 w-4" /> {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="border-t border-slate-100 p-3">
+          <button onClick={() => logout()} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">
+            <LogOut className="h-4 w-4" /> Logout
+          </button>
+        </div>
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-100 bg-white/80 px-4 backdrop-blur-md sm:px-6">
+          <div>
+            <p className="text-xs text-slate-500">Welcome back,</p>
+            <p className="font-display font-semibold text-brand-navy">{user?.full_name || user?.email}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Bell className="h-5 w-5 text-slate-500" />
+              {notifications.length > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-brand-red text-[10px] text-white">
+                  {notifications.length}
+                </span>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
